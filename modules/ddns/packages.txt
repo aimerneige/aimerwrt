@@ -1,0 +1,17 @@
+# DDNS 动态域名解析模块
+luci-app-ddns
+luci-i18n-ddns-zh-cn
+ddns-scripts
+
+# 按需取消注释启用对应 DNS 服务商脚本：
+# ddns-scripts-cloudflare
+# ddns-scripts-aliyun
+# ddns-scripts-dnspod
+# ddns-scripts-dnspod-v3
+# ddns-scripts-huaweicloud
+# ddns-scripts-porkbun
+# ddns-scripts-route53
+
+# 提示：如更偏好 ddns-go，也可注释上面几行并改为：
+# luci-app-ddns-go
+# luci-i18n-ddns-go-zh-cn

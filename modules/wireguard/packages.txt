@@ -1,0 +1,4 @@
+# WireGuard VPN 模块（luci-proto-wireguard 已自动包含二维码生成依赖 luci-lib-uqr）
+kmod-wireguard
+wireguard-tools
+luci-proto-wireguard

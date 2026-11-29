@@ -27,7 +27,13 @@ aimerwrt/
 ├── modules/                 # 类 NixOS 功能模块（包 + 静态文件/模板 + uci-defaults.sh）
 │   ├── base/                # 中文 LuCI、基础工具、主机名/时区/LAN IP/密码哈希
 │   ├── ssh-keys/            # 自动写入 SSH 公钥、可选关闭密码登录
-│   ├── ttyd/                # 示例：LuCI 网页终端
+│   ├── openclash/           # OpenClash（含 dnsmasq-full 替换）
+│   ├── passwall/            # PassWall（含中文包、dnsmasq-full 及官方核心依赖）
+│   ├── adguardhome/         # AdGuard Home（自带 3000 端口 Web UI）
+│   ├── ddns/                # DDNS 动态域名解析（可按需启用各家 DNS 服务商脚本）
+│   ├── upnp/                # UPnP 自动端口映射（首次开机自动启用）
+│   ├── wireguard/           # WireGuard VPN（填入 WG_PRIVATE_KEY 后自动建口并放行防火墙）
+│   ├── ttyd/                # LuCI 网页终端
 │   └── vm-guest/            # 虚拟机增强（qemu-ga）
 ├── files/                   # 可选：额外覆盖文件（files/common/ 或 files/<target>/）
 └── build.sh                 # 一键组装模块 + 渲染配置 + Docker 出包

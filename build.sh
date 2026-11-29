@@ -115,14 +115,13 @@ build_target() {
 
   # 在子 shell 中加载配置，避免不同目标之间的变量互相污染
   (
-    local -a env_files=("${ROOT_DIR}/version.env")
+    local -a env_files=()
+    # 先加载 secrets.env.example 作为安全默认值，再依次覆盖 version.env -> secrets.env -> target.env
+    [ -f "${ROOT_DIR}/secrets.env.example" ] && env_files+=("${ROOT_DIR}/secrets.env.example")
+    env_files+=("${ROOT_DIR}/version.env")
     [ -f "$secrets_env" ] && env_files+=("$secrets_env")
     env_files+=("$target_env")
 
-    # 若未创建 secrets.env，先声明空默认值，防止模板中残留未替换占位符
-    SSH_PUBLIC_KEYS=""
-    SSH_DISABLE_PASSWORD="0"
-    ROOT_PASSWORD_HASH=""
     MODULES=""
     EXTRA_MODULES=""
     EXTRA_PACKAGES=""
@@ -136,7 +135,7 @@ build_target() {
     set +a
 
     local subst_vars
-    subst_vars="$(collect_env_vars "${env_files[@]}" "${ROOT_DIR}/secrets.env.example")"
+    subst_vars="$(collect_env_vars "${env_files[@]}")"
 
     # 计算最终模块列表（MODULES 优先，否则 DEFAULT_MODULES + EXTRA_MODULES），保序去重
     local raw_modules

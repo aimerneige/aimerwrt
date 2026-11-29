@@ -1,0 +1,6 @@
+# PassWall 模块（官方源 luci-app-passwall 已自动依赖 sing-box、xray-core、chinadns-ng、haproxy、geoview 等）
+# 使用 dnsmasq-full 替换 dnsmasq，确保支持 nftset 分流
+-dnsmasq
+dnsmasq-full
+luci-app-passwall
+luci-i18n-passwall-zh-cn

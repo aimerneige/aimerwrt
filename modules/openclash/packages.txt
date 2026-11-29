@@ -1,0 +1,12 @@
+# OpenClash 模块（ImmortalWrt 官方源已内置全部核心依赖，无需单独安装中文包）
+# 使用 dnsmasq-full 替换 dnsmasq，避免不同架构默认包冲突
+-dnsmasq
+dnsmasq-full
+luci-app-openclash
+
+# 说明：
+# 1. 如需离线内置 mihomo (Clash Meta) 内核，可将对应架构的内核文件放到：
+#      modules/openclash/files/etc/openclash/core/clash_meta
+#    并赋予可执行权限（chmod +x）。
+# 2. 如需预置订阅配置，可放到：
+#      modules/openclash/files/etc/openclash/config/config.yaml

@@ -1,0 +1,7 @@
+# AdGuard Home 模块（自带 Web 管理界面，默认监听 3000 端口；官方 24.10 源无独立 luci-app-adguardhome）
+adguardhome
+
+# 说明：
+# 如需刷机即自动带入 AdGuard Home 配置，可将预先导出的配置文件放到：
+#   modules/adguardhome/files/etc/adguardhome.yaml
+# （如需使用设备变量渲染，命名为 adguardhome.yaml.tmpl 即可）
