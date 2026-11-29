@@ -1,0 +1,6 @@
+# 基础系统模块：中文 LuCI 与常用基础工具
+luci
+luci-i18n-base-zh-cn
+luci-i18n-firewall-zh-cn
+curl
+htop

@@ -1,0 +1,10 @@
+output/
+cache/
+secrets.env
+.env.local
+*.img
+*.img.gz
+*.vmdk
+*.qcow2
+*.vdi
+*.vhdx
