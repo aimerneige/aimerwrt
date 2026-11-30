@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>aimerwrt · ImmortalWrt 模块化固件构建台</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --card: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(8px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.accent { color: var(--accent); border-color: rgba(56, 189, 248, 0.4); }
+    .badge.running { color: var(--warn); border-color: rgba(245, 158, 11, 0.5); }
+    .badge.succeeded { color: var(--success); border-color: rgba(34, 197, 94, 0.5); }
+    .badge.failed, .badge.cancelled { color: var(--danger); border-color: rgba(239, 68, 68, 0.5); }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(380px, 520px) 1fr;
+      gap: 20px;
+      padding: 20px 24px;
+      max-width: 1600px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .section { margin-bottom: 20px; }
+    .section:last-child { margin-bottom: 0; }
+
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .target-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .target-card:hover { border-color: #64748b; }
+    .target-card.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .target-name { font-weight: 600; font-size: 14px; }
+    .target-meta { font-size: 12px; color: var(--muted); margin-top: 2px; word-break: break-all; }
+
+    .module-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 380px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .module-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .module-item:hover { border-color: #64748b; }
+    .module-item.checked {
+      border-color: rgba(56, 189, 248, 0.6);
+      background: rgba(56, 189, 248, 0.05);
+    }
+    .module-item input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+    .module-body { flex: 1; min-width: 0; }
+    .module-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .module-title { font-weight: 600; font-size: 14px; }
+    .chip {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #1e293b;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .chip.uci { color: #a78bfa; border-color: rgba(167, 139, 250, 0.35); }
+    .module-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .module-pkgs {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #7dd3fc;
+      margin-top: 4px;
+      word-break: break-word;
+    }
+
+    .warn-box {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+    .warn-box.show { display: block; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input[type="text"], .field input[type="number"] {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 8px;
+      cursor: pointer;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled) { border-color: #64748b; background: #162033; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #082f49;
+      font-weight: 600;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    button.danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+    }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--accent);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .terminal {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      height: 620px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+    .output-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .output-table th, .output-table td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .output-table th { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .output-table a { color: var(--accent); text-decoration: none; }
+    .output-table a:hover { text-decoration: underline; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 24px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>aimerwrt 构建控制台</h1>
+      <span id="version-badge" class="badge accent">加载中...</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="status-badge" class="badge">状态: 空闲</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 左侧配置面板 -->
+    <div class="panel">
+      <div class="section">
+        <h2>1. 选择目标设备</h2>
+        <div id="target-grid" class="target-grid"></div>
+      </div>
+
+      <div class="section">
+        <h2>
+          <span>2. 勾选功能模块</span>
+          <span id="selected-count" style="font-weight:400;text-transform:none;">已选 0 个</span>
+        </h2>
+        <div id="module-list" class="module-list"></div>
+        <div id="conflict-warn" class="warn-box">
+          提示：同时勾选了 <strong>openclash</strong> 与 <strong>passwall</strong>，两者均会接管透明代理与防火墙规则，不建议在同一台设备上同时开启运行。
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>3. 设备与构建参数（可选覆盖）</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="input-hostname">主机名 (HOSTNAME)</label>
+            <input id="input-hostname" type="text" placeholder="如 aimerwrt-r4s" />
+          </div>
+          <div class="field">
+            <label for="input-lan-ip">LAN IP（留空用默认）</label>
+            <input id="input-lan-ip" type="text" placeholder="如 192.168.10.1" />
+          </div>
+          <div class="field">
+            <label for="input-rootfs">RootFS 分区大小 (MB)</label>
+            <input id="input-rootfs" type="number" min="32" max="4096" placeholder="留空使用官方默认" />
+          </div>
+          <div class="field">
+            <label for="input-mirror">镜像源 (IMMORTALWRT_MIRROR)</label>
+            <input id="input-mirror" type="text" placeholder="如 https://mirrors.ustc.edu.cn/immortalwrt" />
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input id="input-pull" type="checkbox" />
+          <span>编译前先 <code>docker pull</code> 拉取最新官方 ImageBuilder 镜像</span>
+        </label>
+
+        <div class="actions">
+          <button id="btn-build" class="primary">开始编译</button>
+          <button id="btn-cancel" class="danger" disabled>停止编译</button>
+          <button id="btn-inspect">预览配置 (--inspect)</button>
+          <button id="btn-save">保存为设备默认配置</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧日志 / 预览 / 产物面板 -->
+    <div class="panel">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="logs">实时编译日志</button>
+        <button class="tab-btn" data-tab="inspect">配置预览</button>
+        <button class="tab-btn" data-tab="outputs">输出固件 (<span id="outputs-count">0</span>)</button>
+      </div>
+
+      <div id="tab-logs" class="tab-pane active">
+        <pre id="log-terminal" class="terminal">点击左侧「开始编译」启动后台构建，实时日志将显示在这里。</pre>
+      </div>
+
+      <div id="tab-inspect" class="tab-pane">
+        <pre id="inspect-terminal" class="terminal">点击左侧「预览配置 (--inspect)」查看最终合并的软件包与渲染后的 /etc/uci-defaults 脚本。</pre>
+      </div>
+
+      <div id="tab-outputs" class="tab-pane">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span id="outputs-dir-label" style="font-size:12px;color:var(--muted);">output/</span>
+          <button id="btn-refresh-outputs" style="padding:4px 10px;font-size:12px;">刷新列表</button>
+        </div>
+        <div style="max-height:580px;overflow-y:auto;">
+          <table class="output-table">
+            <thead>
+              <tr>
+                <th>文件名</th>
+                <th>大小</th>
+                <th>更新时间</th>
+              </tr>
+            </thead>
+            <tbody id="outputs-tbody">
+              <tr><td colspan="3" style="color:var(--muted);">暂无输出文件</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const state = {
+      config: null,
+      selectedTarget: "",
+      selectedModules: new Set(),
+      logOffset: 0,
+      pollTimer: null,
+      currentJobId: 0,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function formatTime(ts) {
+      if (!ts) return "-";
+      return new Date(ts * 1000).toLocaleString();
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === name);
+      });
+      document.querySelectorAll(".tab-pane").forEach((p) => {
+        p.classList.toggle("active", p.id === "tab-" + name);
+      });
+    }
+
+    function getPayload() {
+      const orderedModules = state.config.modules
+        .map((m) => m.name)
+        .filter((name) => state.selectedModules.has(name));
+      return {
+        target: state.selectedTarget,
+        modules: orderedModules,
+        hostname: $("input-hostname").value.trim(),
+        lan_ip: $("input-lan-ip").value.trim(),
+        rootfs_partsize: $("input-rootfs").value.trim(),
+        mirror: $("input-mirror").value.trim(),
+        pull: $("input-pull").checked,
+      };
+    }
+
+    function updateConflictWarning() {
+      const both = state.selectedModules.has("openclash") && state.selectedModules.has("passwall");
+      $("conflict-warn").classList.toggle("show", both);
+      $("selected-count").textContent = `已选 ${state.selectedModules.size} 个`;
+    }
+
+    function renderTargets() {
+      const grid = $("target-grid");
+      grid.innerHTML = "";
+      for (const t of state.config.targets) {
+        const card = document.createElement("div");
+        card.className = "target-card" + (t.name === state.selectedTarget ? " active" : "");
+        card.innerHTML = `
+          <div class="target-name">${t.name}</div>
+          <div class="target-meta">${t.target_tag} · ${t.profile}</div>
+        `;
+        card.onclick = () => selectTarget(t.name);
+        grid.appendChild(card);
+      }
+    }
+
+    function renderModules() {
+      const list = $("module-list");
+      list.innerHTML = "";
+      for (const m of state.config.modules) {
+        const checked = state.selectedModules.has(m.name);
+        const item = document.createElement("label");
+        item.className = "module-item" + (checked ? " checked" : "");
+        const uciTag = m.has_uci_defaults ? `<span class="chip uci">uci-defaults</span>` : "";
+        const filesTag = m.has_files ? `<span class="chip">files</span>` : "";
+        const pkgHtml = m.packages.length
+          ? `<div class="module-pkgs">${m.packages.join("  ")}</div>`
+          : "";
+        item.innerHTML = `
+          <input type="checkbox" ${checked ? "checked" : ""} />
+          <div class="module-body">
+            <div class="module-head">
+              <span class="module-title">${m.name}</span>
+              ${uciTag}${filesTag}
+            </div>
+            <div class="module-desc">${m.description || "无说明"}</div>
+            ${pkgHtml}
+          </div>
+        `;
+        const cb = item.querySelector("input");
+        cb.onchange = () => {
+          if (cb.checked) state.selectedModules.add(m.name);
+          else state.selectedModules.delete(m.name);
+          item.classList.toggle("checked", cb.checked);
+          updateConflictWarning();
+        };
+        list.appendChild(item);
+      }
+      updateConflictWarning();
+    }
+
+    function selectTarget(name) {
+      state.selectedTarget = name;
+      const t = state.config.targets.find((x) => x.name === name);
+      if (!t) return;
+      state.selectedModules = new Set(t.resolved_modules);
+      $("input-hostname").value = t.hostname || "";
+      $("input-lan-ip").value = t.lan_ip || "";
+      $("input-rootfs").value = t.rootfs_partsize || state.config.version.rootfs_partsize || "";
+      $("input-mirror").value = state.config.version.mirror || "";
+      renderTargets();
+      renderModules();
+      loadOutputs(name);
+    }
+
+    async function loadOutputs(target) {
+      $("outputs-dir-label").textContent = `output/${target}/`;
+      const res = await fetch(`/api/outputs/${encodeURIComponent(target)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      renderOutputs(target, data.outputs || []);
+    }
+
+    function renderOutputs(target, items) {
+      $("outputs-count").textContent = items.length;
+      const tbody = $("outputs-tbody");
+      if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">暂无输出文件</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = items
+        .map(
+          (f) => `
+          <tr>
+            <td><a href="/api/download/${encodeURIComponent(target)}/${encodeURIComponent(f.name)}">${f.name}</a></td>
+            <td>${formatBytes(f.size)}</td>
+            <td style="color:var(--muted);">${formatTime(f.mtime)}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function updateStatusUI(st) {
+      const badge = $("status-badge");
+      const map = {
+        idle: "空闲",
+        running: `编译中 (${st.target})`,
+        succeeded: `编译成功 (${st.target})`,
+        failed: `编译失败 (code ${st.exit_code})`,
+        cancelled: "已取消",
+      };
+      badge.textContent = "状态: " + (map[st.status] || st.status);
+      badge.className = "badge " + (st.status || "");
+      const running = st.status === "running";
+      $("btn-build").disabled = running;
+      $("btn-cancel").disabled = !running;
+    }
+
+    async function pollBuildStatus() {
+      const res = await fetch(`/api/build/status?offset=${state.logOffset}`);
+      if (!res.ok) return;
+      const st = await res.json();
+      if (st.job_id !== state.currentJobId && st.job_id > 0) {
+        state.currentJobId = st.job_id;
+        state.logOffset = 0;
+        $("log-terminal").textContent = "";
+        return pollBuildStatus();
+      }
+      if (st.logs) {
+        const term = $("log-terminal");
+        const nearBottom = term.scrollHeight - term.scrollTop - term.clientHeight < 60;
+        term.textContent += st.logs;
+        state.logOffset = st.next_offset;
+        if (nearBottom) term.scrollTop = term.scrollHeight;
+      }
+      updateStatusUI(st);
+      if (st.status === "running") {
+        state.pollTimer = setTimeout(pollBuildStatus, 800);
+      } else {
+        clearTimeout(state.pollTimer);
+        state.pollTimer = null;
+        if (st.target && st.target === state.selectedTarget) {
+          renderOutputs(st.target, st.outputs || []);
+        }
+      }
+    }
+
+    async function runInspect() {
+      switchTab("inspect");
+      $("inspect-terminal").textContent = "正在渲染配置...";
+      const res = await fetch("/api/inspect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(getPayload()),
+      });
+      const data = await res.json();
+      $("inspect-terminal").textContent = data.output || data.error || "无输出";
+    }
+
+    async function startBuild() {
+      const res = await fetch("/api/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(getPayload()),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast("启动失败: " + (data.error || res.statusText));
+        return;
+      }
+      state.currentJobId = data.job_id;
+      state.logOffset = 0;
+      $("log-terminal").textContent = "";
+      switchTab("logs");
+      showToast("已启动后台编译任务");
+      pollBuildStatus();
+    }
+
+    async function cancelBuild() {
+      const res = await fetch("/api/build/cancel", { method: "POST" });
+      if (res.ok) showToast("已发送停止信号");
+    }
+
+    async function saveTarget() {
+      const payload = getPayload();
+      const res = await fetch(`/api/targets/${encodeURIComponent(payload.target)}/save`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast("保存失败: " + (data.error || res.statusText));
+        return;
+      }
+      showToast(`已保存到 targets/${payload.target}.env`);
+      const cfgRes = await fetch("/api/config");
+      state.config = await cfgRes.json();
+    }
+
+    async function init() {
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.onclick = () => switchTab(btn.dataset.tab);
+      });
+      $("btn-inspect").onclick = runInspect;
+      $("btn-build").onclick = startBuild;
+      $("btn-cancel").onclick = cancelBuild;
+      $("btn-save").onclick = saveTarget;
+      $("btn-refresh-outputs").onclick = () => loadOutputs(state.selectedTarget);
+
+      const res = await fetch("/api/config");
+      state.config = await res.json();
+      $("version-badge").textContent = `ImmortalWrt ${state.config.version.immortalwrt_version || "24.10"}`;
+      if (state.config.targets.length > 0) {
+        selectTarget(state.config.targets[0].name);
+      }
+      pollBuildStatus();
+    }
+
+    init().catch((err) => {
+      $("log-terminal").textContent = "初始化失败: " + err;
+    });
+  </script>
+</body>
+</html>

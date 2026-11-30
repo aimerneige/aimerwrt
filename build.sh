@@ -11,18 +11,29 @@ CACHE_ROOT="${ROOT_DIR}/cache/dl"
 DRY_RUN=0
 INSPECT=0
 FORCE_PULL=0
+CLI_MODULES_SET=0
+CLI_MODULES=""
+CLI_HOSTNAME=""
+CLI_LAN_IP=""
+CLI_ROOTFS_PARTSIZE=""
+CLI_MIRROR=""
 
 usage() {
   cat <<EOF
 Usage: $(basename "$0") [options] <target|all>
 
 Options:
-  --list       List available targets
-  --modules    List available modules
-  --inspect    Render module files & uci-defaults and print them without running Docker
-  --dry-run    Print resolved build config and docker command without running
-  --pull       Pull the latest official ImageBuilder Docker image before building
-  -h, --help   Show this help message
+  --list                     List available targets
+  --modules                  List available modules
+  --inspect                  Render module files & uci-defaults and print them without running Docker
+  --dry-run                  Print resolved build config and docker command without running
+  --pull                     Pull the latest official ImageBuilder Docker image before building
+  --override-modules <list>  Override module list (space-separated) for this run
+  --hostname <name>          Override HOSTNAME for this run
+  --lan-ip <ip>              Override LAN_IP for this run
+  --rootfs-partsize <mb>     Override ROOTFS_PARTSIZE (MB) for this run
+  --mirror <url>             Override IMMORTALWRT_MIRROR for this run
+  -h, --help                 Show this help message
 
 Examples:
   $(basename "$0") --list
@@ -132,6 +143,12 @@ build_target() {
       # shellcheck source=/dev/null
       source "$f"
     done
+    # 命令行显式覆盖参数拥有最高优先级（供 CLI / 本地 Web UI 按次指定）
+    [ "$CLI_MODULES_SET" -eq 1 ] && MODULES="$CLI_MODULES"
+    [ -n "$CLI_HOSTNAME" ] && HOSTNAME="$CLI_HOSTNAME"
+    [ -n "$CLI_LAN_IP" ] && LAN_IP="$CLI_LAN_IP"
+    [ -n "$CLI_ROOTFS_PARTSIZE" ] && ROOTFS_PARTSIZE="$CLI_ROOTFS_PARTSIZE"
+    [ -n "$CLI_MIRROR" ] && IMMORTALWRT_MIRROR="$CLI_MIRROR"
     set +a
 
     local subst_vars
@@ -139,7 +156,7 @@ build_target() {
 
     # 计算最终模块列表（MODULES 优先，否则 DEFAULT_MODULES + EXTRA_MODULES），保序去重
     local raw_modules
-    if [ -n "${MODULES:-}" ]; then
+    if [ "$CLI_MODULES_SET" -eq 1 ] || [ -n "${MODULES:-}" ]; then
       raw_modules="${MODULES}"
     else
       raw_modules="${DEFAULT_MODULES:-} ${EXTRA_MODULES:-}"
@@ -335,6 +352,31 @@ main() {
       --pull)
         FORCE_PULL=1
         shift
+        ;;
+      --override-modules)
+        if [ $# -lt 2 ]; then
+          echo "Error: --override-modules requires a value" >&2
+          exit 1
+        fi
+        CLI_MODULES_SET=1
+        CLI_MODULES="$2"
+        shift 2
+        ;;
+      --hostname)
+        CLI_HOSTNAME="${2:?--hostname requires a value}"
+        shift 2
+        ;;
+      --lan-ip)
+        CLI_LAN_IP="${2:?--lan-ip requires a value}"
+        shift 2
+        ;;
+      --rootfs-partsize)
+        CLI_ROOTFS_PARTSIZE="${2:?--rootfs-partsize requires a value}"
+        shift 2
+        ;;
+      --mirror)
+        CLI_MIRROR="${2:?--mirror requires a value}"
+        shift 2
         ;;
       -h|--help)
         usage
